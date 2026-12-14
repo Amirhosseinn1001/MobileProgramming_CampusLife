@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/campus.dart';
 import 'ui/academic.dart';
 import 'ui/activities.dart';
+import 'ui/activity_timeline.dart';
 import 'ui/dashboard.dart';
 import 'ui/calendar.dart';
 import 'reminders.dart';
@@ -45,7 +47,41 @@ class AcademicPreview extends StatefulWidget {
   State<AcademicPreview> createState() => _AcademicPreviewState();
 }
 
-class _AcademicPreviewState extends State<AcademicPreview> {
+class _AcademicPreviewState extends State<AcademicPreview> with WidgetsBindingObserver {
+  Timer? _refresh;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _refresh?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleRefresh(DateTime now, ActivityTimeline timeline, Campus db) {
+    var next = DateTime(now.year, now.month, now.day + 1);
+    final due = timeline.open.firstOrNull?.due;
+    if (due != null && due.isBefore(next)) next = due;
+    for (final session in db.schedule(weekIndex(now))) {
+      final end = DateTime(now.year, now.month, now.day, 0, session.end);
+      if (end.isAfter(now) && end.isBefore(next)) next = end;
+    }
+    _refresh?.cancel();
+    _refresh = Timer(next.difference(now) + const Duration(milliseconds: 1), () {
+      if (mounted) setState(() {});
+    });
+  }
+
   int tab = 0;
   int scheduleDay = weekIndex(DateTime.now());
   static const faTabs = ['خانه', 'برنامهٔ هفتگی', 'دروس', 'فعالیت‌ها', 'تقویم'];
@@ -56,19 +92,19 @@ class _AcademicPreviewState extends State<AcademicPreview> {
     return ListenableBuilder(
       listenable: db,
       builder: (context, _) {
+        final now = DateTime.now();
+        final timeline = ActivityTimeline(db.items, now);
+        _scheduleRefresh(now, timeline, db);
         final titles = db.english ? const ['Home', 'Schedule', 'Courses', 'Activities', 'Calendar'] : faTabs;
         return Scaffold(
         appBar: Header(tab == 0 ? (db.english ? 'Hello, ${db.name}' : 'سلام، ${db.name}') : titles[tab], tab == 0 ? (db.english ? MaterialLocalizations.of(context).formatFullDate(DateTime.now()) : dateLabel(DateTime.now())) : db.term,
           actions: [IconButton(tooltip: db.english ? 'Profile and settings' : 'پروفایل و تنظیمات', icon: const Icon(Icons.person_outline), onPressed: () => page(context, ProfilePage(db)))]),
         body: IndexedStack(key: ValueKey(db.term), index: tab, children: [
-          Dashboard(db, openSchedule: () => setState(() => tab = 1),
+          Dashboard(db, now: now, timeline: timeline, openSchedule: () => setState(() => tab = 1),
             openActivities: () => setState(() => tab = 3)),
           Timetable(db, day: scheduleDay, onDayChanged: (day) => setState(() => scheduleDay = day)),
           Courses(db),
-          Feed([
-            if (db.items.isEmpty) Blank(db.english ? 'No activities yet.' : 'هنوز فعالیتی ثبت نشده است.'),
-            for (final item in db.items) ActivityCard(db, item),
-          ]),
+          ActivityList(db, timeline),
           CampusCalendar(db),
         ]),
         floatingActionButton: tab == 0 || tab == 4 ? null : FloatingActionButton(
