@@ -14,7 +14,8 @@ Map<int, Notice> reminderPlan(Campus db, DateTime now) {
   for (final (i, a) in db.items.indexed) {
     final at = a.due.subtract(Duration(minutes: db.reminderMinutes));
     if (!a.done && at.isAfter(now)) {
-      result[i + 1] = (at: at, title: a.title, body: '${a.kind.label} • ${db.courseName(a.course)}');
+      final course = db.courses.where((c) => c.id == a.course).firstOrNull?.title ?? (db.english ? 'Personal / campus' : 'شخصی / دانشگاهی');
+      result[i + 1] = (at: at, title: a.title, body: '${db.english ? a.kind.name : a.kind.label} • $course');
     }
   }
   return result;
@@ -47,8 +48,9 @@ class ReminderService {
   }
 
   Future<void> _sync(Campus db) async {
+    String t(String fa,String en)=>db.english?en:fa;
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-      status.value = 'اعلان محلی این نسخه مخصوص اندروید است.';
+      status.value = t('اعلان محلی این نسخه مخصوص اندروید است.', 'Local notifications are available on Android.');
       return;
     }
     try {
@@ -64,10 +66,10 @@ class ReminderService {
         if (pending[entry.key] == payload || !n.at.isAfter(DateTime.now())) continue;
         await _plugin.zonedSchedule(entry.key, n.title, n.body, tz.TZDateTime.from(n.at, tz.UTC), const NotificationDetails(android: AndroidNotificationDetails('academic_due', 'موعد فعالیت‌ها', importance: Importance.high)), androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: payload);
       }
-      status.value = db.reminderMinutes == 0 ? 'یادآوری خاموش است.' : await _android?.areNotificationsEnabled() != true ? 'مجوز اعلان در گوشی غیرفعال است.' : 'یادآوری برای فعالیت‌های ناتمام ترم جاری فعال است.';
+      status.value = db.reminderMinutes == 0 ? t('یادآوری خاموش است.', 'Reminders are off.') : await _android?.areNotificationsEnabled() != true ? t('مجوز اعلان در گوشی غیرفعال است.', 'Notifications are disabled on this device.') : t('یادآوری برای فعالیت‌های ناتمام ترم جاری فعال است.', 'Reminders are enabled for unfinished activities this term.');
     } catch (_) {
       _init = null;
-      status.value = 'تنظیم اعلان انجام نشد؛ تنظیمات اندروید را بررسی و برنامه را دوباره باز کنید.';
+      status.value = t('تنظیم اعلان انجام نشد؛ تنظیمات اندروید را بررسی و برنامه را دوباره باز کنید.', 'Scheduling failed. Check Android notification settings and reopen the app.');
     }
   }
 }

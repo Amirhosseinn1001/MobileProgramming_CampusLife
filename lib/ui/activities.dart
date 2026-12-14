@@ -53,6 +53,7 @@ class ActivityView extends StatelessWidget {
         for(final phase in db.items.where((p)=>p.projectId==a.projectId && p.course==a.course)) ListTile(title:Text(phase.title),subtitle:Text('${db.when(phase.due)} • ${db.stateText(phase)}'),selected:identical(phase,a),onTap:identical(phase,a)?null:()=>page(c,ActivityView(db,phase))),
         OutlinedButton(onPressed:()=>page(c,ActivityForm(db,course:a.course,kind:Kind.project,parentPhase:a)),child:Text(t('افزودن فاز به همین پروژه','Add a phase to this project'))),
       ])),
+      if(a.kind==Kind.event) OutlinedButton.icon(icon:const Icon(Icons.edit_outlined), label:Text(t('ویرایش رویداد','Edit event')),onPressed:()=>page(c,ActivityForm(db,original:a))),
       FilledButton(onPressed:(){a.done=!a.done;db.save();},child:Text(a.done?t('بازگشایی','Reopen'):t('علامت‌گذاری به‌عنوان تکمیل‌شده','Mark as completed'))),
       TextButton.icon(icon:const Icon(Icons.delete_outline),label:Text(t('حذف','Delete')),onPressed:()async{
         if(await confirm(c,t('این فعالیت حذف شود؟','Delete this activity?'))&&c.mounted){Navigator.pop(c);db.items.remove(a);await db.save();}
@@ -79,6 +80,6 @@ class _ActivityFormState extends State<ActivityForm>{
     field(kind==Kind.project?t('عنوان فاز','Phase title'):t('عنوان','Title'),title,(v)=>title=v,required:true),field(t('توضیحات / مباحث','Notes / topics'),note,(v)=>note=v,lines:2),field(t('مکان','Location'),place,(v)=>place=v),
     if(kind==Kind.assignment||kind==Kind.project)field(t('سؤال‌ها یا وظایف • هر مورد در یک خط','Questions or tasks • one per line'),steps,(v)=>steps=v,lines:3),
     OutlinedButton.icon(onPressed:()async{final d=await pickMoment(c,date);if(d!=null&&mounted)setState(()=>date=d);},icon:const Icon(Icons.calendar_month),label:Text(db.when(date))),
-    FilledButton(onPressed:(){if(!form.currentState!.validate())return;final a=Activity(kind,widget.course??(kind==Kind.event?'':course),title.trim(),date,projectId:widget.parentPhase?.projectId,projectTitle:widget.parentPhase?.groupTitle??projectTitle.trim(),note:note,location:place,steps:kind==Kind.project||kind==Kind.assignment?steps.split('\n').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList():[]);final old=widget.original;if(old==null){db.items.add(a);}else{a.done=old.done;db.items[db.items.indexOf(old)]=a;}db.save();Navigator.pop(c);},child:Text(t('ذخیره','Save'))),
+    FilledButton(onPressed:(){if(!form.currentState!.validate())return;final a=Activity(kind,widget.course??(kind==Kind.event?'':course),title.trim(),date,projectId:widget.parentPhase?.projectId,projectTitle:widget.parentPhase?.groupTitle??projectTitle.trim(),note:note,location:place,steps:kind==Kind.project||kind==Kind.assignment?steps.split('\n').map((v)=>v.trim()).where((v)=>v.isNotEmpty).toList():[]);final old=widget.original;if(old==null){db.items.add(a);}else{old.title=a.title;old.note=a.note;old.location=a.location;old.date=a.date;}db.save();Navigator.pop(c);},child:Text(t('ذخیره','Save'))),
   ])));}
 }

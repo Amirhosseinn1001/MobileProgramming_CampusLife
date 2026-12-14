@@ -49,7 +49,7 @@ class ProfilePage extends StatelessWidget {
             child: Chip(avatar: const Icon(Icons.expand_more, size: 16), label: Text(reminderLabels[db.reminderMinutes] ?? '—')),
             onSelected: (v) async {
               if (v != 0 && !await reminders.permission()) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اعلان فعال نشد. مجوز اعلان CampusLife را در تنظیمات گوشی بررسی کنید.')));
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('اعلان فعال نشد. مجوز اعلان CampusLife را در تنظیمات گوشی بررسی کنید.', 'Allow CampusLife notifications in Android settings.'))));
                 return;
               }
               db.reminderMinutes = v;

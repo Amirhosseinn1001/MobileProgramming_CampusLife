@@ -30,7 +30,7 @@ class Activity {
     if (!next.isAfter(due)) throw ArgumentError('موعد جدید باید بعد از موعد فعلی باشد.');
     extensions.add(next);
   }
-  final Kind kind; final String course,title,note,location; final DateTime date;
+  final Kind kind; final String course; String title,note,location; DateTime date;
   final List<String> steps; final Set<int> checked; bool done; int progress;
   DateTime get due=>extension??date;
   double get fraction=>done?1:steps.isEmpty?progress/100:checked.length/steps.length;
