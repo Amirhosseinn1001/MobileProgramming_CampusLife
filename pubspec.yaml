@@ -1,0 +1,24 @@
+name: campus_life
+description: CampusLife offline academic planner for 403106721.
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  shamsi_date: ^1.1.0
+  shared_preferences: ^2.5.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo.png
+  fonts:
+    - family: Vazir
+      fonts:
+        - asset: assets/Vazir.ttf
