@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/campus.dart';
 import 'ui/academic.dart';
 import 'ui/activities.dart';
+import 'ui/dashboard.dart';
 import 'ui/shared.dart';
 
 Future<void> main() async {
@@ -30,7 +31,7 @@ class CampusApp extends StatelessWidget {
       );
 }
 
-// First teaching build: only the academic sections are connected.
+// Teaching build: dashboard and academic sections.
 class AcademicPreview extends StatefulWidget {
   const AcademicPreview(this.db, {super.key});
   final Campus db;
@@ -41,7 +42,7 @@ class AcademicPreview extends StatefulWidget {
 
 class _AcademicPreviewState extends State<AcademicPreview> {
   int tab = 0;
-  static const titles = ['دروس', 'برنامهٔ هفتگی', 'فعالیت‌ها'];
+  static const titles = ['خانه', 'برنامهٔ هفتگی', 'دروس', 'فعالیت‌ها'];
 
   @override
   Widget build(BuildContext context) {
@@ -49,18 +50,20 @@ class _AcademicPreviewState extends State<AcademicPreview> {
     return ListenableBuilder(
       listenable: db,
       builder: (context, _) => Scaffold(
-        appBar: Header(titles[tab], db.term),
+        appBar: Header(tab == 0 ? 'سلام، ${db.name}' : titles[tab], tab == 0 ? dateLabel(DateTime.now()) : db.term),
         body: IndexedStack(index: tab, children: [
-          Courses(db),
+          Dashboard(db, openSchedule: () => setState(() => tab = 1),
+            openActivities: () => setState(() => tab = 3)),
           Timetable(db),
+          Courses(db),
           Feed([
             if (db.items.isEmpty) const Blank('هنوز فعالیتی ثبت نشده است.'),
             for (final item in db.items) ActivityCard(db, item),
           ]),
         ]),
-        floatingActionButton: FloatingActionButton(
-          tooltip: ['ثبت درس', 'ثبت جلسه', 'ثبت فعالیت'][tab],
-          onPressed: () => page(context, tab == 2
+        floatingActionButton: tab == 0 ? null : FloatingActionButton(
+          tooltip: ['', 'ثبت جلسه', 'ثبت درس', 'ثبت فعالیت'][tab],
+          onPressed: () => page(context, tab == 3
               ? ActivityForm(db)
               : AcademicForm(db, session: tab == 1)),
           child: const Icon(Icons.add),
@@ -69,8 +72,9 @@ class _AcademicPreviewState extends State<AcademicPreview> {
           selectedIndex: tab,
           onDestinationSelected: (i) => setState(() => tab = i),
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.school_outlined), label: 'دروس'),
+            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'خانه'),
             NavigationDestination(icon: Icon(Icons.schedule), label: 'برنامهٔ هفتگی'),
+            NavigationDestination(icon: Icon(Icons.school_outlined), label: 'دروس'),
             NavigationDestination(icon: Icon(Icons.task_alt), label: 'فعالیت‌ها'),
           ],
         ),

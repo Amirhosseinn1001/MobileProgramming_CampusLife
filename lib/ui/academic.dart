@@ -7,7 +7,41 @@ class Courses extends StatefulWidget {const Courses(this.db,{super.key});final C
 class _CoursesState extends State<Courses>{String query='';int filter=0;
  @override Widget build(BuildContext c){final db=widget.db;final list=db.courses.where((v)=>('${v.title} ${v.teacher} ${v.code}'.contains(query))&&(filter==0||filter==1&&db.sessions.any((s)=>s.course==v.id&&(s.day==0||s.day==2))||filter==2&&db.items.any((a)=>a.course==v.id&&a.kind==Kind.project))).toList();return Feed([TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'جستجوی درس...'),onChanged:(v)=>setState(()=>query=v.trim())),Wrap(spacing:8,children:[for(final (i,t) in ['همه','شنبه/دوشنبه','دارای پروژه'].indexed)ChoiceChip(label:Text(t),selected:filter==i,onSelected:(_)=>setState(()=>filter=i))]),if(list.isEmpty)const Blank('درسی یافت نشد. با دکمهٔ + یک درس اضافه کنید.'),for(final v in list)Panel(onTap:()=>page(c,CourseDetails(db,v)),child:Row(children:[Container(height:52,width:5,color:Color(v.color)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(v.title,style:const TextStyle(fontWeight:FontWeight.bold)),Text(v.teacher),Text('${fa(db.items.where((a)=>a.course==v.id).length)} فعالیت',style:Theme.of(c).textTheme.bodySmall)])),Text('${fa(v.credits)} واحد')]))]);}}
 class CourseDetails extends StatefulWidget {const CourseDetails(this.db,this.course,{super.key});final Campus db;final Course course;@override State<CourseDetails> createState()=>_DetailState();}
-class _DetailState extends State<CourseDetails>{int tab=0;@override Widget build(BuildContext c){final v=widget.course,db=widget.db;return ListenableBuilder(listenable:db,builder:(_,__){final items=db.items.where((a)=>a.course==v.id&&(tab==0||tab==1&&a.kind==Kind.assignment||tab==2&&a.kind==Kind.project||tab==3&&[Kind.exam,Kind.quiz].contains(a.kind))).toList();return Scaffold(appBar:Header(v.title,'کد درس ${v.code} • ${v.teacher}'),floatingActionButton:FloatingActionButton(onPressed:()=>page(c,ActivityForm(db,course:v.id,kind:[Kind.assignment,Kind.assignment,Kind.project,Kind.exam][tab])),tooltip:'ثبت فعالیت درسی',child:const Icon(Icons.add)),body:Feed([Wrap(spacing:6,children:[for(final (i,t) in ['نمای کلی','تمرین‌ها','پروژه‌ها','آزمون‌ها'].indexed)ChoiceChip(label:Text(t),selected:i==tab,onSelected:(_)=>setState(()=>tab=i))]),if(tab==0)for(final s in db.sessions.where((s)=>s.course==v.id))SessionCard(db,s,open:false),if(items.isEmpty)const Blank('فعالیتی در این بخش ثبت نشده است.'),for(final a in items)ActivityCard(db,a)]));});}}
+class _DetailState extends State<CourseDetails> {
+  int tab = 0;
+  static const labels = ['نمای کلی', 'تمرین‌ها', 'پروژه‌ها', 'آزمون‌ها'];
+  static const kinds = [Kind.assignment, Kind.assignment, Kind.project, Kind.exam];
+
+  Widget contents(int index) {
+    final db = widget.db, id = widget.course.id;
+    final items = db.items.where((a) => a.course == id &&
+        (index == 0 || a.kind == kinds[index] || index == 3 && a.kind == Kind.quiz));
+    return Feed(key: PageStorageKey('${id}_$index'), [
+      if (index == 0) for (final s in db.sessions.where((s) => s.course == id)) SessionCard(db, s, open: false),
+      if (items.isEmpty) const Blank('فعالیتی در این بخش ثبت نشده است.'),
+      for (final item in items) ActivityCard(db, item),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = widget.course;
+    return DefaultTabController(length: labels.length, child: ListenableBuilder(
+      listenable: widget.db,
+      builder: (_, __) => Scaffold(
+        appBar: Header(v.title, 'کد درس ${v.code} • ${v.teacher}'),
+        body: Column(children: [
+          TabBar(isScrollable: true, tabAlignment: TabAlignment.start,
+            onTap: (i) => setState(() => tab = i),
+            tabs: [for (final label in labels) Tab(text: label)]),
+          Expanded(child: IndexedStack(index: tab, children: List.generate(labels.length, contents))),
+        ]),
+        floatingActionButton: FloatingActionButton(tooltip: 'ثبت فعالیت درسی', child: const Icon(Icons.add),
+          onPressed: () => page(context, ActivityForm(widget.db, course: v.id, kind: kinds[tab]))),
+      ),
+    ));
+  }
+}
 class SessionCard extends StatelessWidget{const SessionCard(this.db,this.s,{super.key,this.open=true});final Campus db;final Session s;final bool open;@override Widget build(BuildContext c){final v=db.courses.firstWhere((v)=>v.id==s.course);return Panel(onTap:open?()=>page(c,CourseDetails(db,v)):null,child:Row(children:[Container(width:5,height:46,color:Color(v.color)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(v.title,style:const TextStyle(fontWeight:FontWeight.bold)),Text('${s.room} • ${v.teacher}',style:Theme.of(c).textTheme.bodySmall)])),Column(children:[Text(weekdays[s.day]),Text('${clock(s.start)} – ${clock(s.end)}',textDirection:TextDirection.ltr,style:TextStyle(color:Theme.of(c).colorScheme.primary,fontSize:12))])]));}}
 class Timetable extends StatefulWidget {const Timetable(this.db,{super.key});final Campus db;@override State<Timetable> createState()=>_TimetableState();}
 class _TimetableState extends State<Timetable>{int day=weekIndex(DateTime.now());@override Widget build(BuildContext c){final list=widget.db.schedule(day);return Feed([SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(final (i,d) in weekdays.indexed)Padding(padding:const EdgeInsets.only(left:5),child:ChoiceChip(label:Text(d),selected:day==i,onSelected:(_)=>setState(()=>day=i)))])),const SizedBox(height:12),if(list.isEmpty)const Blank('در این روز کلاسی ندارید.'),for(final s in list)SessionCard(widget.db,s)]);}}
