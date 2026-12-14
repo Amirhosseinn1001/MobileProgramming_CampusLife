@@ -32,8 +32,8 @@ class _CalendarState extends State<CampusCalendar> {
   Widget build(BuildContext context) {
     final db = widget.db, j = Jalali.fromDateTime(selected);
     final first = Jalali(j.year, j.month, 1).toDateTime();
-    final lead = weekly ? 0 : weekIndex(first);
-    final start = weekly ? shift(selected, -weekIndex(selected)) : first;
+    final lead = weekly ? 0 : db.columnOf(first);
+    final start = weekly ? shift(selected, -db.columnOf(selected)) : first;
     final entries = <DateTime, List<Activity>>{};
     for (final a in db.items) {
       if ((kind == null || a.kind == kind) && (course == '*' || a.course == course)) {
@@ -53,7 +53,7 @@ class _CalendarState extends State<CampusCalendar> {
       Row(children: [IconButton(tooltip: tr('قبلی','Previous'), icon: const Icon(Icons.chevron_left), onPressed: () => move(-1)),
         Expanded(child: Text(solarText('$monthName ${j.year}', en), textAlign: TextAlign.center)),
         IconButton(tooltip: tr('بعدی','Next'), icon: const Icon(Icons.chevron_right), onPressed: () => move(1))]),
-      Row(children: [for (final day in (en ? ['Sa','Su','Mo','Tu','We','Th','Fr'] : ['ش','ی','د','س','چ','پ','ج'])) Expanded(child: Center(child: Text(day)))]),
+      Row(children: [for (final day in weekLabels(en, db.weekStart)) Expanded(child: Center(child: Text(day)))]),
       GridView.builder(shrinkWrap: true, primary: false, physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisExtent: 46),
         itemCount: weekly ? 7 : lead + j.monthLength, itemBuilder: (context,i) {

@@ -10,6 +10,7 @@ import 'ui/activity_timeline.dart';
 import 'ui/dashboard.dart';
 import 'ui/calendar.dart';
 import 'reminders.dart';
+import 'ui/ui_text.dart';
 import 'ui/profile.dart';
 import 'ui/shared.dart';
 
@@ -97,7 +98,7 @@ class _AcademicPreviewState extends State<AcademicPreview> with WidgetsBindingOb
         _scheduleRefresh(now, timeline, db);
         final titles = db.english ? const ['Home', 'Schedule', 'Courses', 'Activities', 'Calendar'] : faTabs;
         return Scaffold(
-        appBar: Header(tab == 0 ? (db.english ? 'Hello, ${db.name}' : 'سلام، ${db.name}') : titles[tab], tab == 0 ? (db.english ? MaterialLocalizations.of(context).formatFullDate(DateTime.now()) : dateLabel(DateTime.now())) : db.term,
+        appBar: Header(tab == 0 ? (db.english ? 'Hello, ${db.name}' : 'سلام، ${db.name}') : titles[tab], tab == 0 ? (db.english ? UiText(context).date(now) : dateLabel(DateTime.now())) : db.term,
           actions: [IconButton(tooltip: db.english ? 'Profile and settings' : 'پروفایل و تنظیمات', icon: const Icon(Icons.person_outline), onPressed: () => page(context, ProfilePage(db)))]),
         body: IndexedStack(key: ValueKey(db.term), index: tab, children: [
           Dashboard(db, now: now, timeline: timeline, openSchedule: () => setState(() => tab = 1),

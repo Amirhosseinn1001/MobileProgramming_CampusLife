@@ -1,6 +1,7 @@
 import 'package:campus_life/data/campus.dart';
 import 'package:campus_life/main.dart' show CampusApp;
 import 'package:campus_life/ui/academic.dart';
+import 'package:campus_life/ui/compact_choice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,8 +29,11 @@ void main() {
     await tap(find.byType(NavigationDestination).at(1));
     await tap(find.widgetWithText(ChoiceChip, 'Sunday'));
     await tap(find.byType(FloatingActionButton));
-    final day = tester.widget<DropdownButtonFormField<int>>(find.byType(DropdownButtonFormField<int>));
-    expect(day.initialValue, 1);
+    final day = tester.widget<CompactChoice<int>>(find.byType(CompactChoice<int>));
+    expect(day.value, 1);
+    await tap(find.text('Day: Sunday'));
+    await tap(find.text('Monday'));
+    expect(find.text('Day: Monday'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -63,16 +67,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
-      final picker = find.byType(DropdownButtonFormField<Kind>);
-      if (entry.value.length == 1) {
-        expect(picker, findsNothing);
-        expect(find.text(entry.key == 'Projects' ? 'Project phase' : 'Assignment'), findsOneWidget);
-      } else {
-        final items = tester.widgetList<DropdownMenuItem<Kind>>(find.descendant(
-          of: picker, matching: find.byType(DropdownMenuItem<Kind>, skipOffstage: false), skipOffstage: false,
-        ));
-        expect(items.map((item) => item.value).toSet(), entry.value.toSet());
-      }
+      final picker = tester.widget<CompactChoice<Kind>>(find.byType(CompactChoice<Kind>));
+      expect(picker.choices.keys.toList(), entry.value);
+      expect(picker.onChanged == null, entry.value.length == 1);
       await tester.pageBack();
       await tester.pumpAndSettle();
     }

@@ -3,6 +3,9 @@ import '../data/campus.dart';
 import 'shared.dart';
 import '../reminders.dart';
 import 'terms.dart';
+import 'compact_choice.dart';
+import 'stats.dart';
+import 'ui_text.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage(this.db, {super.key});
@@ -39,6 +42,12 @@ class ProfilePage extends StatelessWidget {
           editable(tr('رشته', 'Major'), db.major, (v) => db.major = v),
           editable(tr('دانشکده', 'Faculty'), db.faculty, (v) => db.faculty = v),
         ])),
+        Panel(child: ListTile(leading: const Icon(Icons.bar_chart), title: Text(tr('آمار عملکرد تحصیلی','Academic progress')), subtitle: Text(db.term), onTap: () => page(context, StatsPage(db)))),
+        Panel(child: Align(alignment: AlignmentDirectional.centerStart, child: CompactChoice<int>(
+          label: tr('آغاز هفته','Week starts on'), value: db.weekStart,
+          choices: {for (var day=0; day<7; day++) day: UiText(context).day(day)},
+          onChanged: (day) async {db.weekStart=day; await db.save();},
+        ))),
         Panel(child: ListTile(leading: const Icon(Icons.school_outlined), title: Text(tr('مدیریت ترم‌ها', 'Manage terms')), subtitle: Text(db.term), onTap: () => page(context, TermsPage(db)))),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Section(tr('یادآوری فعالیت‌ها', 'Activity reminders')),

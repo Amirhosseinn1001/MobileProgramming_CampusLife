@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../data/campus.dart';
 import 'activities.dart';
 import 'shared.dart';
+import 'compact_choice.dart';
+import 'undo.dart';
 import 'ui_text.dart';
 
 class Courses extends StatefulWidget {
@@ -61,7 +63,7 @@ class SessionCard extends StatelessWidget {
           'این کلاس از برنامهٔ هفتگی حذف شود؟\n$slot\nدرس و فعالیت‌های آن باقی می‌مانند.',
           'Remove this weekly class?\n$slot\nThe course and its activities will stay.',
         ));
-        if (ok && c.mounted && db.sessions.remove(s)) await db.save();
+        if (ok && c.mounted) await deleteWithUndo(c,db,db.sessions,s,t('کلاس حذف شد.','Class deleted.'));
       },
     );
   }
@@ -78,7 +80,7 @@ class Timetable extends StatelessWidget {
     final t = UiText(c), list = db.schedule(day);
     return Feed([
       Wrap(spacing: 5, children: [
-        for (int i = 0; i < 7; i++)
+        for (final i in db.orderedDays)
           ChoiceChip(label: Text(t.day(i)), selected: day == i,
               onSelected: (_) => onDayChanged(i)),
       ]),
@@ -113,8 +115,24 @@ class _Form extends State<AcademicForm> {
   @override Widget build(BuildContext c){final t=UiText(c),db=widget.db;
     Widget field(String label,ValueChanged<String> change,{String initial=''})=>Padding(padding:const EdgeInsets.only(bottom:12),child:TextFormField(initialValue:initial,decoration:InputDecoration(labelText:label),onChanged:change,validator:(v)=>(v??'').trim().isEmpty?t('این فیلد الزامی است','This field is required'):null));
     return Scaffold(appBar:Header(widget.original!=null?t('ویرایش کلاس','Edit class'):widget.session?t('جلسهٔ هفتگی جدید','New weekly session'):t('درس جدید','New course'),db.term),body:Form(key:key,child:Feed([
-      if(!widget.session)...[field(t('نام درس','Course name'),(v)=>title=v),field(t('کد درس','Course code'),(v)=>code=v),field(t('استاد','Instructor'),(v)=>teacher=v),DropdownButtonFormField<int>(decoration:InputDecoration(labelText:t('تعداد واحد','Credits')),value:credits,items:[for(int i=1;i<=6;i++)DropdownMenuItem(value:i,child:Text(t.number(i)))],onChanged:(v)=>setState(()=>credits=v!)),Wrap(spacing:6,children:[for(final (i,v) in [0xff2563eb,0xff7c3aed,0xff059669,0xffea580c].indexed)ChoiceChip(label:Text([t('آبی','Blue'),t('بنفش','Purple'),t('سبز','Green'),t('نارنجی','Orange')][i]),avatar:CircleAvatar(backgroundColor:Color(v)),selected:v==color,onSelected:(_)=>setState(()=>color=v))])]
-      else ...[if(course==null)Blank(t('ابتدا در بخش دروس یک درس بسازید.','Add a course first.')) else DropdownButtonFormField<String>(isExpanded:true,value:course,items:[for(final v in db.courses)DropdownMenuItem(value:v.id,child:Text(v.title,overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState(()=>course=v)),DropdownButtonFormField<int>(value:day,items:[for(int i=0;i<7;i++)DropdownMenuItem(value:i,child:Text(t.day(i)))],onChanged:(v)=>setState(()=>day=v!)),const SizedBox(height:12),field(t('اتاق یا مکان کلاس','Room or location'),(v)=>room=v,initial:room),for(final first in [true,false])OutlinedButton(onPressed:()async{final n=first?start:end;final moment=await showTimePicker(context:c,initialTime:TimeOfDay(hour:n~/60,minute:n%60));if(moment==null||!mounted)return;final m=moment.hour*60+moment.minute;setState((){if(first){start=m;}else{end=m;}});},child:Text('${first?t('شروع','Start'):t('پایان','End')}: ${t.time(first?start:end)}'))],
+      if(!widget.session)...[field(t('نام درس','Course name'),(v)=>title=v),field(t('کد درس','Course code'),(v)=>code=v),field(t('استاد','Instructor'),(v)=>teacher=v),
+        Align(alignment: AlignmentDirectional.centerStart, child: CompactChoice<int>(
+          label: t('تعداد واحد', 'Credits'), value: credits,
+          choices: {for (int i = 1; i <= 6; i++) i: t.number(i)},
+          onChanged: (v) => setState(() => credits = v),
+        )),Wrap(spacing:6,children:[for(final (i,v) in [0xff2563eb,0xff7c3aed,0xff059669,0xffea580c].indexed)ChoiceChip(label:Text([t('آبی','Blue'),t('بنفش','Purple'),t('سبز','Green'),t('نارنجی','Orange')][i]),avatar:CircleAvatar(backgroundColor:Color(v)),selected:v==color,onSelected:(_)=>setState(()=>color=v))])]
+      else ...[if(course==null)Blank(t('ابتدا در بخش دروس یک درس بسازید.','Add a course first.')) else Wrap(spacing: 8, runSpacing: 4, children: [
+        CompactChoice<String>(
+          label: t('درس', 'Course'), value: course!,
+          choices: {for (final v in db.courses) v.id: v.title},
+          onChanged: (v) => setState(() => course = v),
+        ),
+        CompactChoice<int>(
+          label: t('روز', 'Day'), value: day,
+          choices: {for (final i in db.orderedDays) i: t.day(i)},
+          onChanged: (v) => setState(() => day = v),
+        ),
+      ]),const SizedBox(height:12),field(t('اتاق یا مکان کلاس','Room or location'),(v)=>room=v,initial:room),for(final first in [true,false])OutlinedButton(onPressed:()async{final n=first?start:end;final moment=await showTimePicker(context:c,initialTime:TimeOfDay(hour:n~/60,minute:n%60));if(moment==null||!mounted)return;final m=moment.hour*60+moment.minute;setState((){if(first){start=m;}else{end=m;}});},child:Text('${first?t('شروع','Start'):t('پایان','End')}: ${t.time(first?start:end)}'))],
       if(error.isNotEmpty)Text(error,style:TextStyle(color:Theme.of(c).colorScheme.error)),FilledButton(onPressed:widget.session&&course==null?null:(){if(!key.currentState!.validate())return;if(widget.session){
         final old = widget.original;
         final overlaps = db.sessions.any((s) => !identical(s, old) &&
