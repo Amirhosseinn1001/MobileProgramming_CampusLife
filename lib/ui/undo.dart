@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/campus.dart';
+import 'poster.dart';
 
 Future<void> deleteWithUndo<T>(BuildContext context, Campus db, List<T> list,T item,String label,{bool pop=false}) async {
   final index=list.indexOf(item);
@@ -18,7 +19,7 @@ Future<void> deleteWithUndo<T>(BuildContext context, Campus db, List<T> list,T i
   }
   if(!messenger.mounted)return;
   messenger.removeCurrentSnackBar();
-  messenger.showSnackBar(SnackBar(duration:const Duration(seconds:6),content:Text(label),action:SnackBarAction(label:db.english?'Undo':'بازگردانی',onPressed:() async {
+  final notice=messenger.showSnackBar(SnackBar(duration:const Duration(seconds:6),content:Text(label),action:SnackBarAction(label:db.english?'Undo':'بازگردانی',onPressed:() async {
     if(db.term!=term || !(identical(list,db.sessions)||identical(list,db.items))){
       message(db.english?'The term has changed.':'ترم تغییر کرده است.');return;
     }
@@ -28,4 +29,9 @@ Future<void> deleteWithUndo<T>(BuildContext context, Campus db, List<T> list,T i
     }
     restore();
     try {await db.save();} catch (_) {
-      if(messenger.mounted) message(db.english?'Restored in memory only. Check
+      if(messenger.mounted) message(db.english?'Restored in memory only. Check storage.':'فقط در حافظه بازگردانده شد. فضای ذخیره‌سازی را بررسی کنید.');
+    }
+  })));
+  await notice.closed;
+  if(item is Activity && !list.contains(item)) await discardPoster(item.poster);
+}

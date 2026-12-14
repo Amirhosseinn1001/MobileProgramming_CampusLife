@@ -1,4 +1,4 @@
-package com.example.campus_life
+package ir.sharif.mp.s403106721
 
 import io.flutter.embedding.android.FlutterActivity
 
