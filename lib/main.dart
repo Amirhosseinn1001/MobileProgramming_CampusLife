@@ -6,6 +6,7 @@ import 'data/campus.dart';
 import 'ui/academic.dart';
 import 'ui/activities.dart';
 import 'ui/dashboard.dart';
+import 'ui/calendar.dart';
 import 'ui/shared.dart';
 
 Future<void> main() async {
@@ -42,7 +43,7 @@ class AcademicPreview extends StatefulWidget {
 
 class _AcademicPreviewState extends State<AcademicPreview> {
   int tab = 0;
-  static const titles = ['خانه', 'برنامهٔ هفتگی', 'دروس', 'فعالیت‌ها'];
+  static const titles = ['خانه', 'برنامهٔ هفتگی', 'دروس', 'فعالیت‌ها', 'تقویم'];
 
   @override
   Widget build(BuildContext context) {
@@ -60,8 +61,9 @@ class _AcademicPreviewState extends State<AcademicPreview> {
             if (db.items.isEmpty) const Blank('هنوز فعالیتی ثبت نشده است.'),
             for (final item in db.items) ActivityCard(db, item),
           ]),
+          CampusCalendar(db),
         ]),
-        floatingActionButton: tab == 0 ? null : FloatingActionButton(
+        floatingActionButton: tab == 0 || tab == 4 ? null : FloatingActionButton(
           tooltip: ['', 'ثبت جلسه', 'ثبت درس', 'ثبت فعالیت'][tab],
           onPressed: () => page(context, tab == 3
               ? ActivityForm(db)
@@ -76,6 +78,7 @@ class _AcademicPreviewState extends State<AcademicPreview> {
             NavigationDestination(icon: Icon(Icons.schedule), label: 'برنامهٔ هفتگی'),
             NavigationDestination(icon: Icon(Icons.school_outlined), label: 'دروس'),
             NavigationDestination(icon: Icon(Icons.task_alt), label: 'فعالیت‌ها'),
+            NavigationDestination(icon: Icon(Icons.calendar_month), label: 'تقویم'),
           ],
         ),
       ),
