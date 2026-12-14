@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/campus.dart';
 import 'shared.dart';
+import 'terms.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage(this.db, {super.key});
@@ -26,6 +27,7 @@ class ProfilePage extends StatelessWidget {
           editable('رشته', db.major, (v) => db.major = v),
           editable('دانشکده', db.faculty, (v) => db.faculty = v),
         ])),
+        Panel(child: ListTile(leading: const Icon(Icons.school_outlined), title: const Text('مدیریت ترم‌ها'), subtitle: Text(db.term), onTap: () => page(context, TermsPage(db)))),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Section('ظاهر برنامه'),
           Wrap(spacing: 8, children: [

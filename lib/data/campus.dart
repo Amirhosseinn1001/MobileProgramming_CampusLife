@@ -48,7 +48,18 @@ class Campus extends ChangeNotifier {
     courses=c;items=a;sessions=s;archive=history;term=t;name=n;theme=m;welcome=w;
   }
   Future<void> save() async { final data=jsonEncode(snapshot());notifyListeners();if(!await prefs.setString('campus.v1',data))throw StateError('ذخیره ناموفق'); }
-  void nextTerm(String title){final previous=snapshot()..remove('archive');archive=[previous,...archive];courses=[];sessions=[];items=[];term=title;}
+  Future<void> nextTerm(String title) async {
+    final next = title.trim();
+    if (next.isEmpty || next == term || archive.any((t) => t['term'] == next)) {
+      throw const FormatException('نام ترم باید غیرخالی و غیرتکراری باشد.');
+    }
+    final current = snapshot();
+    final previous = {for (final key in ['term', 'courses', 'sessions', 'items']) key: current[key]};
+    final updated = {...current, 'term': next, 'courses': [], 'sessions': [], 'items': [], 'archive': [previous, ...archive]};
+    if (!await prefs.setString('campus.v1', jsonEncode(updated))) throw StateError('ذخیره ناموفق');
+    restore(updated);
+    notifyListeners();
+  }
   void load(){final raw=prefs.getString('campus.v1');if(raw!=null){restore(jsonDecode(raw));return;}
     courses=[Course('ds','ساختمان داده‌ها','دکتر محمدی','CE204',3,0xff2563eb),Course('os','سیستم‌های عامل','دکتر حسینی','CE302',3,0xff7c3aed),Course('db','پایگاه داده‌ها','دکتر کریمی','CE304',3,0xff059669),Course('net','شبکه‌های کامپیوتری','مهندس اکبری','CE401',3,0xffea580c)];
     sessions=[for(final d in [0,2])Session('ds',d,480,600,'کلاس ۱۰۲'),for(final d in [2,4])Session('os',d,810,930,'کلاس ۲۰۴'),for(final d in [1,3])Session('db',d,600,720,'کلاس ۱۰۱'),Session('net',3,840,960,'کلاس ۳۰۳')];

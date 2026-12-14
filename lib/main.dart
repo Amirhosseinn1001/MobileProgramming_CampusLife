@@ -55,7 +55,7 @@ class _AcademicPreviewState extends State<AcademicPreview> {
       builder: (context, _) => Scaffold(
         appBar: Header(tab == 0 ? 'سلام، ${db.name}' : titles[tab], tab == 0 ? dateLabel(DateTime.now()) : db.term,
           actions: [IconButton(tooltip: 'پروفایل و تنظیمات', icon: const Icon(Icons.person_outline), onPressed: () => page(context, ProfilePage(db)))]),
-        body: IndexedStack(index: tab, children: [
+        body: IndexedStack(key: ValueKey(db.term), index: tab, children: [
           Dashboard(db, openSchedule: () => setState(() => tab = 1),
             openActivities: () => setState(() => tab = 3)),
           Timetable(db),
