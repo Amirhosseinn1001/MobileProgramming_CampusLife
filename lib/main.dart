@@ -7,6 +7,7 @@ import 'ui/academic.dart';
 import 'ui/activities.dart';
 import 'ui/dashboard.dart';
 import 'ui/calendar.dart';
+import 'ui/profile.dart';
 import 'ui/shared.dart';
 
 Future<void> main() async {
@@ -20,7 +21,7 @@ class CampusApp extends StatelessWidget {
   final Campus db;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ListenableBuilder(listenable: db, builder: (_, __) => MaterialApp(
         title: student,
         debugShowCheckedModeBanner: false,
         locale: const Locale('fa'),
@@ -28,8 +29,9 @@ class CampusApp extends StatelessWidget {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: campusTheme(false),
         darkTheme: campusTheme(true),
+        themeMode: ThemeMode.values.byName(db.theme),
         home: AcademicPreview(db),
-      );
+      ));
 }
 
 // Teaching build: dashboard and academic sections.
@@ -51,7 +53,8 @@ class _AcademicPreviewState extends State<AcademicPreview> {
     return ListenableBuilder(
       listenable: db,
       builder: (context, _) => Scaffold(
-        appBar: Header(tab == 0 ? 'سلام، ${db.name}' : titles[tab], tab == 0 ? dateLabel(DateTime.now()) : db.term),
+        appBar: Header(tab == 0 ? 'سلام، ${db.name}' : titles[tab], tab == 0 ? dateLabel(DateTime.now()) : db.term,
+          actions: [IconButton(tooltip: 'پروفایل و تنظیمات', icon: const Icon(Icons.person_outline), onPressed: () => page(context, ProfilePage(db)))]),
         body: IndexedStack(index: tab, children: [
           Dashboard(db, openSchedule: () => setState(() => tab = 1),
             openActivities: () => setState(() => tab = 3)),

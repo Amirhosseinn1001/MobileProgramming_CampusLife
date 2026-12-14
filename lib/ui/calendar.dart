@@ -63,16 +63,37 @@ class _CalendarState extends State<CampusCalendar> {
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final type in types) Icon(Icons.circle, size: 6, color: colors[type.index])])])));
         }),
       const SizedBox(height: 12),
-      DropdownButtonFormField<String>(value: kind?.name ?? '*', decoration: const InputDecoration(labelText: 'نوع فعالیت'),
-        items: [const DropdownMenuItem(value: '*',child: Text('همهٔ انواع')), for (final k in Kind.values) DropdownMenuItem(value: k.name,child: Row(children:[Icon(Icons.circle,size:10,color:colors[k.index]),const SizedBox(width:8),Text(k.label)]))],
-        onChanged: (v) => setState(() => kind = v == '*' ? null : Kind.values.byName(v!))),
-      const SizedBox(height: 8),
-      DropdownButtonFormField<String>(value: course, decoration: const InputDecoration(labelText: 'درس'),
-        items: [const DropdownMenuItem(value:'*',child:Text('همهٔ درس‌ها و رویدادها')),const DropdownMenuItem(value:'',child:Text('بدون درس')),for(final c in db.courses) DropdownMenuItem(value:c.id,child:Text(c.title))],
-        onChanged: (v) => setState(() => course = v!)),
+      Wrap(spacing: 8, runSpacing: 4, children: [
+        _CalendarFilter(label: 'نوع فعالیت', value: kind?.name ?? '*',
+          choices: {'*': 'همه', for (final k in Kind.values) k.name: k.label},
+          onChanged: (v) => setState(() => kind = v == '*' ? null : Kind.values.byName(v))),
+        _CalendarFilter(label: 'درس', value: course,
+          choices: {'*': 'همه', '': 'رویدادهای مستقل', for (final c in db.courses) c.id: c.title},
+          onChanged: (v) => setState(() => course = v)),
+      ]),
+      if (course == '') const Text('فقط رویدادهایی مثل نشست انجمن که به درس خاصی وصل نیستند.'),
       Section(dateLabel(selected), action: 'ثبت فعالیت', run: () => page(context, ActivityForm(db,date:selected,kind:kind ?? Kind.event))),
       if (daily.isEmpty) const Blank('برای این روز با فیلترهای فعلی فعالیتی نیست.'),
       for (final a in daily) ActivityCard(db,a),
     ]);
   }
+}
+
+class _CalendarFilter extends StatelessWidget {
+  const _CalendarFilter({required this.label, required this.value, required this.choices, required this.onChanged});
+  final String label, value;
+  final Map<String, String> choices;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+    tooltip: 'فیلتر $label', position: PopupMenuPosition.under,
+    constraints: const BoxConstraints(minWidth: 136, maxWidth: 208, maxHeight: 188),
+    onSelected: onChanged,
+    itemBuilder: (_) => [for (final e in choices.entries) PopupMenuItem(
+      value: e.key, height: 42, child: Row(children: [Expanded(child: Text(e.value)),
+        if (value == e.key) const Icon(Icons.check, size: 16)]))],
+    child: Chip(label: Text('$label: ${choices[value]}', maxLines: 1, overflow: TextOverflow.ellipsis),
+      avatar: const Icon(Icons.expand_more, size: 16)),
+  );
 }
