@@ -7,12 +7,14 @@ import 'ui/academic.dart';
 import 'ui/activities.dart';
 import 'ui/dashboard.dart';
 import 'ui/calendar.dart';
+import 'reminders.dart';
 import 'ui/profile.dart';
 import 'ui/shared.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = Campus(await SharedPreferences.getInstance())..load();
+  reminders.attach(db);
   runApp(CampusApp(db));
 }
 

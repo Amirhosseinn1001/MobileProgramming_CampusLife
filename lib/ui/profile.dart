@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/campus.dart';
 import 'shared.dart';
+import '../reminders.dart';
 import 'terms.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -28,6 +29,21 @@ class ProfilePage extends StatelessWidget {
           editable('دانشکده', db.faculty, (v) => db.faculty = v),
         ])),
         Panel(child: ListTile(leading: const Icon(Icons.school_outlined), title: const Text('مدیریت ترم‌ها'), subtitle: Text(db.term), onTap: () => page(context, TermsPage(db)))),
+        Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Section('یادآوری فعالیت‌ها'),
+          DropdownButton<int>(value: db.reminderMinutes, isExpanded: true,
+            items: const [DropdownMenuItem(value: 0, child: Text('خاموش')), DropdownMenuItem(value: 15, child: Text('۱۵ دقیقه قبل')), DropdownMenuItem(value: 60, child: Text('یک ساعت قبل')), DropdownMenuItem(value: 1440, child: Text('یک روز قبل'))],
+            onChanged: (v) async {
+              if (v == null) return;
+              if (v != 0 && !await reminders.permission()) {
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اعلان فعال نشد. مجوز اعلان CampusLife را در تنظیمات گوشی بررسی کنید.')));
+                return;
+              }
+              db.reminderMinutes = v;
+              await db.save();
+            }),
+          ValueListenableBuilder<String>(valueListenable: reminders.status, builder: (_, text, __) => Text(text)),
+        ])),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Section('ظاهر برنامه'),
           Wrap(spacing: 8, children: [
