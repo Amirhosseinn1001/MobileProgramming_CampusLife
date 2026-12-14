@@ -14,7 +14,7 @@ void main() {
     expect(reminderPlan(db, now), isEmpty);
     db.reminderMinutes = 15;
     expect(reminderPlan(db, now)[1]!.at, now.add(const Duration(minutes: 45)));
-    a.extension = now.add(const Duration(hours: 2));
+    a.extendTo(now.add(const Duration(hours: 2)));
     expect(reminderPlan(db, now)[1]!.at, now.add(const Duration(minutes: 105)));
     expect(reminderPlan(db, a.due), isEmpty);
     a.done = true;

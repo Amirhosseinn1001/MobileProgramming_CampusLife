@@ -60,7 +60,8 @@ class ArchivedTerm extends StatelessWidget {
       if (items.isEmpty) const Blank('فعالیتی ثبت نشده است.'),
       for (final a in items) ExpansionTile(title: Text(a.title), subtitle: Text('${a.kind.label} • ${names[a.course] ?? 'مستقل'} • ${a.done ? 'تکمیل‌شده' : 'ناتمام'}'), children: [
         ListTile(title: Text('موعد: ${dateLabel(a.date)} • ${at(a.date)}')),
-        if (a.extension != null) ListTile(title: Text('تمدید تا: ${dateLabel(a.due)} • ${at(a.due)}')),
+        if (a.kind == Kind.project) ListTile(title: Text('پروژه: ${a.groupTitle}')),
+        for (final (i, d) in a.extensions.indexed) ListTile(title: Text('تمدید ${fa(i+1)}: ${dateLabel(d)} • ${at(d)}')),
         if (a.location.isNotEmpty) ListTile(title: Text(a.location)),
         if (a.note.isNotEmpty) ListTile(title: Text(a.note)),
         ListTile(title: Text('پیشرفت: ${fa((a.fraction * 100).round())}٪')),

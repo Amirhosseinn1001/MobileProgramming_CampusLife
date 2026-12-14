@@ -21,14 +21,22 @@ class Session {
   factory Session.read(RowData j)=>Session(j['course'],j['day'],j['start'],j['end'],j['room']);
 }
 class Activity {
-  Activity(this.kind,this.course,this.title,this.date,{this.note='',this.location='',this.steps=const [],Set<int>? checked,this.done=false,this.progress=0,this.extension}): checked=checked??{};
-  final Kind kind; final String course,title,note,location; final DateTime date; DateTime? extension;
+  Activity(this.kind,this.course,this.title,this.date,{this.note='',this.location='',this.steps=const [],Set<int>? checked,this.done=false,this.progress=0,DateTime? extension, List<DateTime>? history, String? projectId, this.projectTitle=''}) : checked=checked??{}, extensions=history??[if(extension!=null) extension], projectId=kind==Kind.project ? (projectId??uid()) : '';
+  final String projectId, projectTitle;
+  String get groupTitle => projectTitle.isEmpty ? title : projectTitle;
+  final List<DateTime> extensions;
+  DateTime? get extension => extensions.lastOrNull;
+  void extendTo(DateTime next) {
+    if (!next.isAfter(due)) throw ArgumentError('موعد جدید باید بعد از موعد فعلی باشد.');
+    extensions.add(next);
+  }
+  final Kind kind; final String course,title,note,location; final DateTime date;
   final List<String> steps; final Set<int> checked; bool done; int progress;
   DateTime get due=>extension??date;
   double get fraction=>done?1:steps.isEmpty?progress/100:checked.length/steps.length;
   String status(DateTime now)=>done?'تکمیل‌شده':now.isAfter(due)?'موعد گذشته':extension!=null?'تمدیدشده':fraction>0?'در حال انجام':'شروع‌نشده';
-  RowData json()=>{'kind':kind.name,'course':course,'title':title,'date':date.toIso8601String(),'note':note,'location':location,'steps':steps,'checked':checked.toList(),'done':done,'progress':progress,'extension':extension?.toIso8601String()};
-  factory Activity.read(RowData j)=>Activity(Kind.values.byName(j['kind']),j['course'],j['title'],DateTime.parse(j['date']),note:j['note'],location:j['location'],steps:List<String>.from(j['steps']),checked:Set<int>.from(j['checked']),done:j['done'],progress:j['progress'],extension:DateTime.tryParse(j['extension']??''));
+  RowData json()=>{'kind':kind.name,'course':course,'title':title,'date':date.toIso8601String(),'note':note,'location':location,'steps':steps,'checked':checked.toList(),'done':done,'progress':progress,'projectId':projectId,'projectTitle':projectTitle,'extensions':extensions.map((d)=>d.toIso8601String()).toList(),'extension':extension?.toIso8601String()};
+  factory Activity.read(RowData j)=>Activity(Kind.values.byName(j['kind']),j['course'],j['title'],DateTime.parse(j['date']),note:j['note'],location:j['location'],steps:List<String>.from(j['steps']),checked:Set<int>.from(j['checked']),done:j['done'],progress:j['progress'],projectId:j['projectId'],projectTitle:j['projectTitle']??'',history:(j['extensions'] as List?)?.cast<String>().map(DateTime.parse).toList(),extension:DateTime.tryParse(j['extension']??''));
 }
 class Campus extends ChangeNotifier {
   final SharedPreferences prefs; Campus(this.prefs);
