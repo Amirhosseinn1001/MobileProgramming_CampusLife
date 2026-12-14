@@ -12,8 +12,9 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: db,
     builder: (context, _) {
+      String tr(String fa, String en) => db.english ? en : fa;
       Widget editable(String label, String value, ValueChanged<String> update) => ListTile(
-        title: Text(label), subtitle: Text(value.isEmpty ? 'ثبت نشده' : value),
+        title: Text(label), subtitle: Text(value.isEmpty ? tr('ثبت نشده', 'Not set') : value),
         trailing: const Icon(Icons.edit_outlined), onTap: () async {
           final text = await ask(context, label, value: value);
           if (text == null) return;
@@ -21,14 +22,23 @@ class ProfilePage extends StatelessWidget {
           await db.save();
         },
       );
-      return Scaffold(appBar: Header('پروفایل و تنظیمات', db.term), body: Feed([
-        Panel(child: Column(children: [
-          const ListTile(leading: Icon(Icons.badge_outlined), title: Text('شمارهٔ دانشجویی'), subtitle: Text(student)),
-          editable('نام دانشجو', db.name, (v) => db.name = v),
-          editable('رشته', db.major, (v) => db.major = v),
-          editable('دانشکده', db.faculty, (v) => db.faculty = v),
+      return Scaffold(appBar: Header(tr('پروفایل و تنظیمات', 'Profile and settings'), db.term), body: Feed([
+        Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Section(tr('زبان برنامه', 'App language')),
+          Wrap(spacing: 8, children: [for (final entry in const {'fa':'فارسی','en':'English'}.entries)
+            ChoiceChip(label: Text(entry.value), selected: db.language == entry.key, onSelected: (_) async {
+              db.language = entry.key;
+              await db.save();
+            }),
+          ]),
         ])),
-        Panel(child: ListTile(leading: const Icon(Icons.school_outlined), title: const Text('مدیریت ترم‌ها'), subtitle: Text(db.term), onTap: () => page(context, TermsPage(db)))),
+        Panel(child: Column(children: [
+          ListTile(leading: const Icon(Icons.badge_outlined), title: Text(tr('شمارهٔ دانشجویی', 'Student ID')), subtitle: const Text(student)),
+          editable(tr('نام دانشجو', 'Student name'), db.name, (v) => db.name = v),
+          editable(tr('رشته', 'Major'), db.major, (v) => db.major = v),
+          editable(tr('دانشکده', 'Faculty'), db.faculty, (v) => db.faculty = v),
+        ])),
+        Panel(child: ListTile(leading: const Icon(Icons.school_outlined), title: Text(tr('مدیریت ترم‌ها', 'Manage terms')), subtitle: Text(db.term), onTap: () => page(context, TermsPage(db)))),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Section('یادآوری فعالیت‌ها'),
           DropdownButton<int>(value: db.reminderMinutes, isExpanded: true,
@@ -45,10 +55,10 @@ class ProfilePage extends StatelessWidget {
           ValueListenableBuilder<String>(valueListenable: reminders.status, builder: (_, text, __) => Text(text)),
         ])),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Section('ظاهر برنامه'),
+          Section(tr('ظاهر برنامه', 'Appearance')),
           Wrap(spacing: 8, children: [
             for (final mode in const {'system':'مطابق گوشی', 'light':'روشن', 'dark':'تاریک'}.entries)
-              ChoiceChip(label: Text(mode.value), selected: db.theme == mode.key, onSelected: (_) {
+              ChoiceChip(label: Text(db.english ? const {'system':'System', 'light':'Light', 'dark':'Dark'}[mode.key]! : mode.value), selected: db.theme == mode.key, onSelected: (_) {
                 db.theme = mode.key;
                 db.save();
               }),

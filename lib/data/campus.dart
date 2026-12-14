@@ -41,18 +41,21 @@ class Activity {
 class Campus extends ChangeNotifier {
   final SharedPreferences prefs; Campus(this.prefs);
   String name='حسین احمدی', term='نیم‌سال اول ۱۴۰۵', theme='system'; bool welcome=true;
+  String language = 'fa';
+  bool get english => language == 'en';
   int reminderMinutes = 0; // Zero keeps reminders opt-in for older installs.
   String major = '', faculty = '';
   List<Course> courses=[]; List<Activity> items=[]; List<Session> sessions=[]; List<RowData> archive=[];
   String courseName(String id)=>courses.where((c)=>c.id==id).firstOrNull?.title??'شخصی / دانشگاهی';
   List<Activity> get upcoming=>items.where((a)=>!a.done).toList()..sort((a,b)=>a.due.compareTo(b.due));
   List<Session> schedule(int day)=>sessions.where((s)=>s.day==day).toList()..sort((a,b)=>a.start.compareTo(b.start));
-  RowData snapshot()=>{'version':1,'reminderMinutes':reminderMinutes,'name':name,'major':major,'faculty':faculty,'term':term,'theme':theme,'welcome':welcome,'courses':courses.map((e)=>e.json()).toList(),'items':items.map((e)=>e.json()).toList(),'sessions':sessions.map((e)=>e.json()).toList(),'archive':archive};
+  RowData snapshot()=>{'version':1,'language':language,'reminderMinutes':reminderMinutes,'name':name,'major':major,'faculty':faculty,'term':term,'theme':theme,'welcome':welcome,'courses':courses.map((e)=>e.json()).toList(),'items':items.map((e)=>e.json()).toList(),'sessions':sessions.map((e)=>e.json()).toList(),'archive':archive};
   void restore(RowData j){
     if(j['version']!=1) throw const FormatException('نسخه نامعتبر');
     final c=(j['courses'] as List).map((x)=>Course.read(x)).toList(); final a=(j['items'] as List).map((x)=>Activity.read(x)).toList(); final s=(j['sessions'] as List).map((x)=>Session.read(x)).toList();
     final history=List<RowData>.from(j['archive']); final String t=j['term'],n=j['name'],m=j['theme']; final bool w=j['welcome'];
     if(!['system','dark','light'].contains(m)||s.any((v)=>v.day<0||v.day>6||v.start<0||v.end>1440||v.start>=v.end)||a.any((v)=>v.progress<0||v.progress>100||v.checked.any((i)=>i<0||i>=v.steps.length))) throw const FormatException('داده نامعتبر');
+    language = j['language'] == 'en' ? 'en' : 'fa';
     reminderMinutes = j['reminderMinutes'] as int? ?? 0;
     major=j['major'] as String? ?? ''; faculty=j['faculty'] as String? ?? '';
     courses=c;items=a;sessions=s;archive=history;term=t;name=n;theme=m;welcome=w;
