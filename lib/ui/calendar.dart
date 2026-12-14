@@ -3,6 +3,7 @@ import 'package:shamsi_date/shamsi_date.dart';
 import '../data/campus.dart';
 import 'activities.dart';
 import 'shared.dart';
+import 'solar_picker.dart';
 
 class CampusCalendar extends StatefulWidget {
   const CampusCalendar(this.db, {super.key});
@@ -40,16 +41,19 @@ class _CalendarState extends State<CampusCalendar> {
       }
     }
     final daily = [...?entries[DateUtils.dateOnly(selected)]]..sort((a,b) => a.due.compareTo(b.due));
+    final en = db.english;
+    String tr(String fa, String english) => en ? english : fa;
+    final monthName = en ? solarMonths[j.month-1] : j.formatter.mN;
     final scheme = Theme.of(context).colorScheme;
     return Feed([
       Wrap(spacing: 8, children: [
-        for (final mode in [false,true]) ChoiceChip(label: Text(mode ? 'هفتگی' : 'ماهانه'), selected: mode == weekly, onSelected: (_) => setState(() => weekly = mode)),
-        TextButton(child: const Text('امروز'), onPressed: () => setState(() => selected = DateUtils.dateOnly(DateTime.now()))),
+        for (final mode in [false,true]) ChoiceChip(label: Text(mode ? tr('هفتگی','Weekly') : tr('ماهانه','Monthly')), selected: mode == weekly, onSelected: (_) => setState(() => weekly = mode)),
+        TextButton(child: Text(tr('امروز','Today')), onPressed: () => setState(() => selected = DateUtils.dateOnly(DateTime.now()))),
       ]),
-      Row(children: [IconButton(tooltip: 'قبلی', icon: const Icon(Icons.chevron_left), onPressed: () => move(-1)),
-        Expanded(child: Text(fa('${j.formatter.mN} ${j.year}'), textAlign: TextAlign.center)),
-        IconButton(tooltip: 'بعدی', icon: const Icon(Icons.chevron_right), onPressed: () => move(1))]),
-      Row(children: [for (final day in ['ش','ی','د','س','چ','پ','ج']) Expanded(child: Center(child: Text(day)))]),
+      Row(children: [IconButton(tooltip: tr('قبلی','Previous'), icon: const Icon(Icons.chevron_left), onPressed: () => move(-1)),
+        Expanded(child: Text(solarText('$monthName ${j.year}', en), textAlign: TextAlign.center)),
+        IconButton(tooltip: tr('بعدی','Next'), icon: const Icon(Icons.chevron_right), onPressed: () => move(1))]),
+      Row(children: [for (final day in (en ? ['Sa','Su','Mo','Tu','We','Th','Fr'] : ['ش','ی','د','س','چ','پ','ج'])) Expanded(child: Center(child: Text(day)))]),
       GridView.builder(shrinkWrap: true, primary: false, physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisExtent: 46),
         itemCount: weekly ? 7 : lead + j.monthLength, itemBuilder: (context,i) {
@@ -59,21 +63,21 @@ class _CalendarState extends State<CampusCalendar> {
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(8),
               color: DateUtils.isSameDay(day,selected) ? scheme.primaryContainer : null,
               border: DateUtils.isSameDay(day,DateTime.now()) ? Border.all(color: scheme.primary) : null),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(fa(Jalali.fromDateTime(day).day)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(solarText(Jalali.fromDateTime(day).day,en)),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final type in types) Icon(Icons.circle, size: 6, color: colors[type.index])])])));
         }),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 4, children: [
-        _CalendarFilter(label: 'نوع فعالیت', value: kind?.name ?? '*',
-          choices: {'*': 'همه', for (final k in Kind.values) k.name: k.label},
+        _CalendarFilter(label: tr('نوع فعالیت','Type'), value: kind?.name ?? '*',
+          choices: {'*': tr('همه','All'), for (final k in Kind.values) k.name: en ? k.name : k.label},
           onChanged: (v) => setState(() => kind = v == '*' ? null : Kind.values.byName(v))),
-        _CalendarFilter(label: 'درس', value: course,
-          choices: {'*': 'همه', '': 'رویدادهای مستقل', for (final c in db.courses) c.id: c.title},
+        _CalendarFilter(label: tr('درس','Course'), value: course,
+          choices: {'*': tr('همه','All'), '': tr('رویدادهای مستقل','Independent events'), for (final c in db.courses) c.id: c.title},
           onChanged: (v) => setState(() => course = v)),
       ]),
-      if (course == '') const Text('فقط رویدادهایی مثل نشست انجمن که به درس خاصی وصل نیستند.'),
-      Section(dateLabel(selected), action: 'ثبت فعالیت', run: () => page(context, ActivityForm(db,date:selected,kind:kind ?? Kind.event))),
-      if (daily.isEmpty) const Blank('برای این روز با فیلترهای فعلی فعالیتی نیست.'),
+      if (course == '') Text(tr('فقط رویدادهایی مثل نشست انجمن که به درس خاصی وصل نیستند.','Only events not linked to a course.')),
+      Section(en ? '$monthName ${j.day}, ${j.year}' : dateLabel(selected), action: tr('ثبت فعالیت','Add activity'), run: () => page(context, ActivityForm(db,date:selected,kind:kind ?? Kind.event))),
+      if (daily.isEmpty) Blank(tr('برای این روز با فیلترهای فعلی فعالیتی نیست.','No activities match these filters for this day.')),
       for (final a in daily) ActivityCard(db,a),
     ]);
   }
@@ -87,7 +91,7 @@ class _CalendarFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
-    tooltip: 'فیلتر $label', position: PopupMenuPosition.under,
+    tooltip: Localizations.localeOf(context).languageCode == 'en' ? 'Filter: $label' : 'فیلتر $label', position: PopupMenuPosition.under,
     constraints: const BoxConstraints(minWidth: 136, maxWidth: 208, maxHeight: 188),
     onSelected: onChanged,
     itemBuilder: (_) => [for (final e in choices.entries) PopupMenuItem(

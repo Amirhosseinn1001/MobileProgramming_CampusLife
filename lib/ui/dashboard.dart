@@ -11,6 +11,7 @@ class Dashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String tr(String persian, String english) => db.english ? english : persian;
     final now = DateTime.now();
     final today = db.schedule(weekIndex(now));
     final deadlines = db.upcoming.where((a) => a.kind != Kind.event).take(3);
@@ -18,13 +19,13 @@ class Dashboard extends StatelessWidget {
     final active = db.items.where((a) => a.kind == Kind.assignment && !a.done).length;
     return Feed([
       Panel(child: Wrap(spacing: 20, runSpacing: 8, children: [
-        Text('واحدهای جاری: ${fa(units)}'), Text('تمرین‌های فعال: ${fa(active)}'),
+        Text(tr('واحدهای جاری: ${fa(units)}', 'Current credits: $units')), Text(tr('تمرین‌های فعال: ${fa(active)}', 'Open assignments: $active')),
       ])),
-      Section('کلاس‌های امروز', action: 'مشاهده برنامه', run: openSchedule),
-      if (today.isEmpty) const Blank('امروز کلاسی در برنامه ثبت نشده است.'),
+      Section(tr('کلاس‌های امروز', 'Today’s classes'), action: tr('مشاهده برنامه','View schedule'), run: openSchedule),
+      if (today.isEmpty) Blank(tr('امروز کلاسی در برنامه ثبت نشده است.', 'No classes scheduled today.')),
       for (final session in today) SessionCard(db, session),
-      Section('مهلت‌ها و تکالیف', action: 'همهٔ فعالیت‌ها', run: openActivities),
-      if (deadlines.isEmpty) const Blank('فعالیت درسی بازی ندارید.'),
+      Section(tr('مهلت‌ها و تکالیف', 'Upcoming deadlines'), action: tr('همهٔ فعالیت‌ها', 'All activities'), run: openActivities),
+      if (deadlines.isEmpty) Blank(tr('فعالیت درسی بازی ندارید.', 'No open academic activities.')),
       for (final item in deadlines) ActivityCard(db, item),
     ]);
   }

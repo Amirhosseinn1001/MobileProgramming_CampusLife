@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shamsi_date/shamsi_date.dart';
+import 'solar_picker.dart';
 import '../data/campus.dart';
 String fa(Object value)=>'$value'.replaceAllMapped(RegExp('[0-9]'),(m)=>'۰۱۲۳۴۵۶۷۸۹'[int.parse(m[0]!)]);
 String dateLabel(DateTime d){final f=Jalali.fromDateTime(d).formatter;return fa('${weekdays[weekIndex(d)]} ${f.d} ${f.mN} ${f.yyyy}');}
@@ -16,4 +17,4 @@ class Header extends StatelessWidget implements PreferredSizeWidget {const Heade
 Future<String?> ask(BuildContext c,String title,{String value=''}) async {String input=value;return showDialog<String>(context:c,builder:(ctx)=>AlertDialog(title:Text(title),content:TextFormField(initialValue:value,autofocus:true,onChanged:(v)=>input=v),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('انصراف')),FilledButton(onPressed:(){if(input.trim().isNotEmpty)Navigator.pop(ctx,input.trim());},child:const Text('ثبت'))]));}
 Future<bool> confirm(BuildContext c,String title)=>showDialog<bool>(context:c,builder:(ctx)=>AlertDialog(title:Text(title),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('تأیید'))])).then((v)=>v??false);
 void page(BuildContext c,Widget child)=>Navigator.push(c,MaterialPageRoute<void>(builder:(_)=>child));
-Future<DateTime?> pickMoment(BuildContext c,DateTime initial) async {final date=await showDatePicker(context:c,initialDate:initial,firstDate:DateTime(1900),lastDate:DateTime(2200),helpText:'انتخاب تاریخ (میلادی)');if(date==null||!c.mounted)return null;final time=await showTimePicker(context:c,initialTime:TimeOfDay.fromDateTime(initial));return time==null?null:DateTime(date.year,date.month,date.day,time.hour,time.minute);}
+Future<DateTime?> pickMoment(BuildContext c,DateTime initial) async {final date=await pickSolarDate(c,initial);if(date==null||!c.mounted)return null;final time=await showTimePicker(context:c,initialTime:TimeOfDay.fromDateTime(initial));return time==null?null:DateTime(date.year,date.month,date.day,time.hour,time.minute);}

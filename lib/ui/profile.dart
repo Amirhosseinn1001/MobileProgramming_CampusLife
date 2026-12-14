@@ -13,6 +13,7 @@ class ProfilePage extends StatelessWidget {
     listenable: db,
     builder: (context, _) {
       String tr(String fa, String en) => db.english ? en : fa;
+      final reminderLabels = {0: tr('خاموش', 'Off'), 15: tr('۱۵ دقیقه قبل', '15 minutes before'), 60: tr('یک ساعت قبل', 'One hour before'), 1440: tr('یک روز قبل', 'One day before')};
       Widget editable(String label, String value, ValueChanged<String> update) => ListTile(
         title: Text(label), subtitle: Text(value.isEmpty ? tr('ثبت نشده', 'Not set') : value),
         trailing: const Icon(Icons.edit_outlined), onTap: () async {
@@ -40,11 +41,13 @@ class ProfilePage extends StatelessWidget {
         ])),
         Panel(child: ListTile(leading: const Icon(Icons.school_outlined), title: Text(tr('مدیریت ترم‌ها', 'Manage terms')), subtitle: Text(db.term), onTap: () => page(context, TermsPage(db)))),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Section('یادآوری فعالیت‌ها'),
-          DropdownButton<int>(value: db.reminderMinutes, isExpanded: true,
-            items: const [DropdownMenuItem(value: 0, child: Text('خاموش')), DropdownMenuItem(value: 15, child: Text('۱۵ دقیقه قبل')), DropdownMenuItem(value: 60, child: Text('یک ساعت قبل')), DropdownMenuItem(value: 1440, child: Text('یک روز قبل'))],
-            onChanged: (v) async {
-              if (v == null) return;
+          Section(tr('یادآوری فعالیت‌ها', 'Activity reminders')),
+          PopupMenuButton<int>(position: PopupMenuPosition.under,
+            tooltip: tr('زمان یادآوری', 'Reminder time'),
+            constraints: const BoxConstraints(minWidth: 136, maxWidth: 208, maxHeight: 188),
+            itemBuilder: (_) => [for (final e in reminderLabels.entries) PopupMenuItem(value: e.key, height: 42, child: Row(children: [Expanded(child: Text(e.value)), if(e.key == db.reminderMinutes) const Icon(Icons.check, size: 16)]))],
+            child: Chip(avatar: const Icon(Icons.expand_more, size: 16), label: Text(reminderLabels[db.reminderMinutes] ?? '—')),
+            onSelected: (v) async {
               if (v != 0 && !await reminders.permission()) {
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اعلان فعال نشد. مجوز اعلان CampusLife را در تنظیمات گوشی بررسی کنید.')));
                 return;
