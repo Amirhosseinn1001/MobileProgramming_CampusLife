@@ -63,7 +63,8 @@ class ActivityView extends StatelessWidget {
 }
 
 class ActivityForm extends StatefulWidget {
-  const ActivityForm(this.db,{super.key,this.course,this.date,this.kind=Kind.assignment,this.original,this.parentPhase});
+  const ActivityForm(this.db,{super.key,this.course,this.date,this.kind=Kind.assignment,this.allowedKinds=Kind.values,this.original,this.parentPhase});
+  final List<Kind> allowedKinds;
   final Activity? parentPhase; final Campus db; final String? course; final DateTime? date; final Kind kind; final Activity? original;
   @override State<ActivityForm> createState()=>_ActivityFormState();
 }
@@ -73,7 +74,13 @@ class _ActivityFormState extends State<ActivityForm>{
   @override void initState(){super.initState();final a=widget.original;kind=a?.kind??widget.kind;date=a?.date??widget.date??DateTime.now();course=a?.course??widget.course??widget.db.courses.firstOrNull?.id??'';title=a?.title??'';note=a?.note??'';place=a?.location??'';steps=a?.steps.join('\n')??'';if(course.isEmpty)kind=Kind.event;}
   Widget field(String label,String value,ValueChanged<String> change,{bool required=false,int lines=1})=>Padding(padding:const EdgeInsets.only(bottom:12),child:TextFormField(initialValue:value,maxLines:lines,decoration:InputDecoration(labelText:label),onChanged:change,validator:(v)=>required&&(v??'').trim().isEmpty?widget.db.t('این فیلد الزامی است','This field is required'):null));
   @override Widget build(BuildContext c){final db=widget.db,t=db.t;return Scaffold(appBar:Header(widget.original==null?t('ثبت فعالیت','Add activity'):t('ویرایش رویداد','Edit event'),t('اطلاعات محلی','Stored on this device')),body:Form(key:form,child:Feed([
-    DropdownButtonFormField<Kind>(value:kind,items:[for(final k in Kind.values)if(db.courses.isNotEmpty||k==Kind.event)DropdownMenuItem(value:k,child:Text(db.kindText(k)))],onChanged:widget.original!=null||widget.parentPhase!=null?null:(v)=>setState(()=>kind=v!)),const SizedBox(height:12),
+    if (widget.allowedKinds.length == 1)
+      InputDecorator(
+        decoration: InputDecoration(labelText: t('نوع فعالیت', 'Activity type'), suffixIcon: const Icon(Icons.lock_outline)),
+        child: Text(db.kindText(kind)),
+      )
+    else
+      DropdownButtonFormField<Kind>(initialValue:kind,items:[for(final k in widget.allowedKinds)if(db.courses.isNotEmpty||k==Kind.event)DropdownMenuItem(value:k,child:Text(db.kindText(k)))],onChanged:widget.original!=null||widget.parentPhase!=null?null:(v)=>setState(()=>kind=v!)),const SizedBox(height:12),
     if(widget.course!=null)InputDecorator(decoration:InputDecoration(labelText:t('درس','Course'),suffixIcon:const Icon(Icons.lock_outline)),child:Text(db.courseText(widget.course!))) else if(kind!=Kind.event)DropdownButtonFormField<String>(value:course,items:[for(final s in db.courses)DropdownMenuItem(value:s.id,child:Text(s.title))],onChanged:(v)=>setState(()=>course=v!)),const SizedBox(height:12),
     if(kind==Kind.project&&widget.parentPhase==null)field(t('نام پروژه','Project name'),projectTitle,(v)=>projectTitle=v,required:true),
     if(widget.parentPhase!=null)Text('${t('پروژه','Project')}: ${widget.parentPhase!.groupTitle}'),

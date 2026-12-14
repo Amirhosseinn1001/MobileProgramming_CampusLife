@@ -47,6 +47,7 @@ class AcademicPreview extends StatefulWidget {
 
 class _AcademicPreviewState extends State<AcademicPreview> {
   int tab = 0;
+  int scheduleDay = weekIndex(DateTime.now());
   static const faTabs = ['خانه', 'برنامهٔ هفتگی', 'دروس', 'فعالیت‌ها', 'تقویم'];
 
   @override
@@ -62,7 +63,7 @@ class _AcademicPreviewState extends State<AcademicPreview> {
         body: IndexedStack(key: ValueKey(db.term), index: tab, children: [
           Dashboard(db, openSchedule: () => setState(() => tab = 1),
             openActivities: () => setState(() => tab = 3)),
-          Timetable(db),
+          Timetable(db, day: scheduleDay, onDayChanged: (day) => setState(() => scheduleDay = day)),
           Courses(db),
           Feed([
             if (db.items.isEmpty) Blank(db.english ? 'No activities yet.' : 'هنوز فعالیتی ثبت نشده است.'),
@@ -74,7 +75,7 @@ class _AcademicPreviewState extends State<AcademicPreview> {
           tooltip: (db.english ? ['', 'Add session', 'Add course', 'Add activity'] : ['', 'ثبت جلسه', 'ثبت درس', 'ثبت فعالیت'])[tab],
           onPressed: () => page(context, tab == 3
               ? ActivityForm(db)
-              : AcademicForm(db, session: tab == 1)),
+              : AcademicForm(db, session: tab == 1, initialDay: scheduleDay)),
           child: const Icon(Icons.add),
         ),
         bottomNavigationBar: NavigationBar(
